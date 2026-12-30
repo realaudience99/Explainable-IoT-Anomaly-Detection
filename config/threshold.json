@@ -1,0 +1,17 @@
+{
+    "optimal_threshold": 0.0087268,
+    "threshold_method": "Youden's J (TPR - FPR)",
+    "f1_score": 0.9875,
+    "precision": 1.0,
+    "recall": 0.9754,
+    "roc_auc": 0.9936,
+    "false_positive_rate": 0.0011,
+    "latency_ms_per_flow": 0.000947,
+    "model_size_kb": 45.4,
+    "confusion_matrix": {
+        "TP": 1391522,
+        "FP": 36,
+        "TN": 34181,
+        "FN": 35130
+    }
+}

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import tensorflow as tf
 from sklearn.metrics import (
-    precision_recall_curve,
+    roc_curve,
     roc_auc_score,
     confusion_matrix,
     precision_score,
@@ -23,7 +23,6 @@ THRESHOLD_PATH = "config/threshold.json"
 
 
 def load_test_data(data_path, final_features):
-    # 'benign' içermeyen karma/test CSV dosyalarını bul (ör. Merged01.csv)
     test_files = [
         f for f in os.listdir(data_path)
         if f.endswith(".csv") and "benign" not in f.lower()
@@ -38,8 +37,7 @@ def load_test_data(data_path, final_features):
     df = pd.concat(df_list, axis=0, ignore_index=True)
 
     # Aritmetik temizlik
-    df.replace([np.inf, -np.inf], np.nan, inplace=True)
-    df.dropna(inplace=True)
+    df = df.replace([np.inf, -np.inf], np.nan).dropna()
 
     # Etiket sütununu bul ('label' veya 'Label')
     label_col = next((c for c in ["label", "Label"] if c in df.columns), None)
@@ -72,11 +70,10 @@ def main():
     # Her akış için MSE anomali skoru
     mse_scores = np.mean(np.square(X_test - X_pred), axis=1)
 
-    print("4. F1-Skoru üzerinden dinamik eşik değeri optimize ediliyor...")
-    precisions, recalls, thresholds = precision_recall_curve(y_true, mse_scores)
-    f1_scores = 2 * (precisions[:-1] * recalls[:-1]) / (precisions[:-1] + recalls[:-1] + 1e-10)
-
-    best_idx = int(np.argmax(f1_scores))
+    print("4. Youden's J (TPR - FPR) üzerinden dengeli eşik değeri optimize ediliyor...")
+    fprs, tprs, thresholds = roc_curve(y_true, mse_scores)
+    j_scores = tprs - fprs
+    best_idx = int(np.argmax(j_scores))
     best_threshold = float(thresholds[best_idx])
 
     # Optimum eşik ile nihai sınıflandırma ve metrikler
@@ -92,6 +89,7 @@ def main():
 
     results = {
         "optimal_threshold": round(best_threshold, 8),
+        "threshold_method": "Youden's J (TPR - FPR)",
         "f1_score": round(float(f1), 4),
         "precision": round(float(precision), 4),
         "recall": round(float(recall), 4),
@@ -105,7 +103,7 @@ def main():
     with open(THRESHOLD_PATH, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=4)
 
-    print("\n--- DEĞERLENDİRME SONUÇLARI (RAPOR METRİKLERİ) ---")
+    print("\n--- GÜNCEL DEĞERLENDİRME SONUÇLARI (RAPOR METRİKLERİ) ---")
     for k, v in results.items():
         print(f"{k}: {v}")
     print(f"\nEşik değeri ve metrikler kaydedildi: {THRESHOLD_PATH}")
